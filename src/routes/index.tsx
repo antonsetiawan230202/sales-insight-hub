@@ -163,7 +163,7 @@ export function DashboardPage() {
               <QuotationsTable rows={filteredQuotes} />
             </TabsContent>
             <TabsContent value="reports" className="mt-3">
-              <ReportsSection quotations={filteredQuotes} />
+              <ReportsSection quotations={filteredQuotes} ei={linkedEi} />
             </TabsContent>
             <TabsContent value="financial" className="mt-3">
               <FinancialReportsSection ei={linkedEi} quotations={filteredQuotes} />

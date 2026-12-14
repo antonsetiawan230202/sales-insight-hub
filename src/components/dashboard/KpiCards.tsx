@@ -4,6 +4,7 @@ import type { EiRow } from "@/lib/parse-ei-report";
 import { TrendingUp, Trophy, Timer, Circle as XCircle, Coins, ChartLine as LineChart } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { idrOnly } from "@/lib/financial-utils";
 
 function Kpi({
   label,
@@ -67,35 +68,13 @@ export function KpiCards({
   const weightedPipeline = active.reduce((a, r) => a + r.idr * r.probability, 0);
 
   // EI: IDR only
-  const idrEi = ei.filter((r) => r.currency.toUpperCase() === "IDR");
-  const nowDate = new Date();
-  const now = nowDate.getTime();
-  const in90 = now + 90 * 86400000;
-  const monthEnd = Date.UTC(
-    nowDate.getUTCFullYear(),
-    nowDate.getUTCMonth() + 1,
-    1
-  );
+  const idrEi = idrOnly(ei);
   const ytdBilled = idrEi
     .filter((r) => r.invoiceDate)
     .reduce((a, r) => a + r.billedExcl, 0);
-  // Unbilled orders with a promised date (EDD + 10d).
-  // Any promised date in the past is carried forward — it is still owed —
-  // and included in both the current-month and 90-day forecast.
-  // Use the remaining backlog (intake - billed) so partially-billed rows
-  // are not overstated.
-  const unbilled = idrEi.filter((r) => !r.invoiceDate && r.edd);
-  const remaining = (r: typeof idrEi[number]) =>
-    Math.max(0, (r.orderIntakeExcl || 0) - (r.billedExcl || 0));
-  const fc90 = unbilled
-    .filter((r) => r.edd!.getTime() + 10 * 86400000 <= in90)
-    .reduce((a, r) => a + remaining(r), 0);
-  const fcMonth = unbilled
-    .filter((r) => r.edd!.getTime() + 10 * 86400000 < monthEnd)
-    .reduce((a, r) => a + remaining(r), 0);
 
   return (
-    <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
+    <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-7">
       <Kpi
         label="Total quotes"
         value={fmtInt(total)}
@@ -141,19 +120,6 @@ export function KpiCards({
         sub="From EI report, excl. tax"
         icon={LineChart}
         tone="success"
-      />
-      <Kpi
-        label="Forecast this month"
-        value={fmtIdrCompact(fcMonth)}
-        sub="Unbilled, promised by month-end (incl. overdue)"
-        icon={Timer}
-        tone="warning"
-      />
-      <Kpi
-        label="Forecast 90d"
-        value={fmtIdrCompact(fc90)}
-        sub="EDD + 10 days, unbilled (overdue carried forward)"
-        icon={Timer}
       />
     </div>
   );

@@ -47,6 +47,17 @@ export function backlogValue(r: EiRow): number {
   return Math.max(0, (r.orderIntakeExcl || 0) - (r.billedExcl || 0));
 }
 
+export function forecastDate(r: EiRow): Date | null {
+  return r.edd ? new Date(r.edd.getTime() + 10 * 86400000) : null;
+}
+
+export function forecastValueThrough(rows: EiRow[], cutoff: Date): number {
+  return sumBy(rows, (r) => {
+    const expected = forecastDate(r);
+    return expected && expected.getTime() <= cutoff.getTime() ? backlogValue(r) : 0;
+  });
+}
+
 export function isOverBilled(r: EiRow): boolean {
   return (r.billedExcl || 0) > (r.orderIntakeExcl || 0) && (r.orderIntakeExcl || 0) > 0;
 }

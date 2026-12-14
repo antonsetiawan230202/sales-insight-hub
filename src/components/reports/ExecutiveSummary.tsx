@@ -1,8 +1,10 @@
 // @ts-nocheck
 import { useMemo } from "react";
 import type { QuotationRow } from "@/lib/parse-quotations";
+import type { EiRow } from "@/lib/parse-ei-report";
 import { fmtIdrCompact, fmtIdr, fmtInt, fmtPct } from "@/lib/format";
 import { sumBy, winRate } from "@/lib/report-utils";
+import { forecastValueThrough, idrOnly } from "@/lib/financial-utils";
 import { SectionCard } from "./shared/SectionCard";
 import { Input } from "@/components/ui/input";
 import { useDashboardStore } from "@/lib/dashboard-store";
@@ -26,7 +28,7 @@ function Metric({ label, value, sub }: { label: string; value: string; sub?: str
   );
 }
 
-export function ExecutiveSummary({ quotations }: { quotations: QuotationRow[] }) {
+export function ExecutiveSummary({ quotations, ei }: { quotations: QuotationRow[]; ei: EiRow[] }) {
   const salesTarget = useDashboardStore((s) => s.salesTarget);
   const setSalesTarget = useDashboardStore((s) => s.setSalesTarget);
 
@@ -41,6 +43,13 @@ export function ExecutiveSummary({ quotations }: { quotations: QuotationRow[] })
     const lostIdr = sumBy(lost, (r) => r.idr);
     const pipeline = wonIdr + activeIdr;
     const coverage = salesTarget > 0 ? activeIdr / salesTarget : 0;
+    const idrEi = idrOnly(ei);
+    const now = new Date();
+    const monthEnd = new Date(
+      Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 0, 23, 59, 59, 999)
+    );
+    const forecastThisMonth = forecastValueThrough(idrEi, monthEnd);
+    const forecast90d = forecastValueThrough(idrEi, new Date(now.getTime() + 90 * 86400000));
 
     const largestOpp = active.slice().sort((a, b) => b.idr - a.idr)[0];
     const recentLost = lost
@@ -62,11 +71,13 @@ export function ExecutiveSummary({ quotations }: { quotations: QuotationRow[] })
       lostIdr,
       pipeline,
       coverage,
+      forecastThisMonth,
+      forecast90d,
       largestOpp,
       risk,
       winRate: winRate(quotations),
     };
-  }, [quotations, salesTarget]);
+  }, [quotations, salesTarget, ei]);
 
   return (
     <div className="space-y-3">
@@ -83,6 +94,8 @@ export function ExecutiveSummary({ quotations }: { quotations: QuotationRow[] })
           <Metric label="Lost value" value={fmtIdrCompact(stats.lostIdr)} sub={`${stats.lost.length} deals`} />
           <Metric label="Total quoted (IDR)" value={fmtIdrCompact(stats.totalIdr)} />
           <Metric label="Pipeline coverage" value={salesTarget > 0 ? fmtPct(stats.coverage, 0) : "—"} sub={salesTarget > 0 ? `Active ÷ target` : "Set a target →"} />
+          <Metric label="Forecast this month" value={fmtIdrCompact(stats.forecastThisMonth)} sub="EDD + 10 days; overdue carried forward" />
+          <Metric label="Forecast 90d" value={fmtIdrCompact(stats.forecast90d)} sub="Open, unbilled revenue through 90 days" />
         </div>
       </SectionCard>
 

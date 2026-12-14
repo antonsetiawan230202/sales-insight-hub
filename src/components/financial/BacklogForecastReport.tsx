@@ -4,7 +4,7 @@ import type { EiRow } from "@/lib/parse-ei-report";
 import { fmtIdr, fmtIdrCompact, fmtInt, fmtMonth, monthFloorUtc, monthKey } from "@/lib/format";
 import { SectionCard } from "@/components/reports/shared/SectionCard";
 import { ReportTable } from "@/components/reports/shared/ReportTable";
-import { idrOnly, backlogValue, sumBy, isOpenJob } from "@/lib/financial-utils";
+import { idrOnly, backlogValue, sumBy, isOpenJob, forecastDate } from "@/lib/financial-utils";
 import { LineChart, Line, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from "recharts";
 
 const tt = { contentStyle: { background: "var(--popover)", border: "1px solid var(--border)", borderRadius: 8, color: "var(--popover-foreground)", fontSize: 12 } };
@@ -58,10 +58,13 @@ export function BacklogForecastReport({ ei }: { ei: EiRow[] }) {
   // Revenue forecast: backlog grouped by EDD month.
   const forecast = useMemo(() => {
     const map = new Map<string, { key: string; label: string; date: Date; value: number; count: number }>();
+    const currentMonth = monthFloorUtc(new Date());
     for (const r of rows) {
       const bl = backlogValue(r);
-      if (bl <= 0 || !r.edd) continue;
-      const md = monthFloorUtc(r.edd);
+      const expected = forecastDate(r);
+      if (bl <= 0 || !expected) continue;
+      const expectedMonth = monthFloorUtc(expected);
+      const md = expectedMonth.getTime() < currentMonth.getTime() ? currentMonth : expectedMonth;
       const k = monthKey(md);
       let b = map.get(k);
       if (!b) { b = { key: k, label: fmtMonth(md), date: md, value: 0, count: 0 }; map.set(k, b); }
@@ -96,7 +99,7 @@ export function BacklogForecastReport({ ei }: { ei: EiRow[] }) {
         </ResponsiveContainer>
       </SectionCard>
 
-      <SectionCard title="Revenue forecast" subtitle="Backlog by expected delivery month (EDD)">
+      <SectionCard title="Revenue forecast" subtitle="Backlog by expected revenue month (EDD + 10 days; overdue carried forward)">
         {forecast.length > 0 ? (
           <ResponsiveContainer width="100%" height={280}>
             <BarChart data={forecast} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>

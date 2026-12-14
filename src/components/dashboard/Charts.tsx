@@ -19,6 +19,7 @@ import type { QuotationRow } from "@/lib/parse-quotations";
 import { fmtIdrCompact, fmtInt, fmtIdr, fmtMonth, monthKey, keyToDate } from "@/lib/format";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { backlogValue, forecastDate, isOpenJob } from "@/lib/financial-utils";
 
 const STATUS_COLORS: Record<string, string> = {
   Won: "var(--chart-2)",
@@ -456,12 +457,14 @@ export function RevenueForecastChart({
   const data = useMemo(() => {
     const idr = rows.filter((r) => r.currency.toUpperCase() === "IDR");
     // Build month buckets from min to max
-    const dates: Date[] = [];
+    const now = new Date();
+    const nowMonth = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
+    const dates: Date[] = [nowMonth];
     for (const r of idr) {
       if (r.invoiceDate) dates.push(r.invoiceDate);
-      if (r.edd) dates.push(new Date(r.edd.getTime() + 10 * 86400000));
+      const expected = forecastDate(r);
+      if (expected) dates.push(expected);
     }
-    if (dates.length === 0) return { data: [], todayLabel: null as string | null };
     const min = new Date(Math.min(...dates.map((d) => d.getTime())));
     const max = new Date(Math.max(...dates.map((d) => d.getTime())));
     const start = new Date(Date.UTC(min.getUTCFullYear(), min.getUTCMonth(), 1));
@@ -477,9 +480,6 @@ export function RevenueForecastChart({
       months[k] = { key: k, label: fmtMonth(d), actual: 0, forecast: 0 };
     }
 
-    const now = new Date();
-    const nowMonth = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
-
     for (const r of idr) {
       if (r.invoiceDate && r.billedExcl > 0) {
         const d = new Date(
@@ -487,18 +487,16 @@ export function RevenueForecastChart({
         );
         const k = monthKey(d);
         if (months[k]) months[k].actual += r.billedExcl;
-      } else if (!r.invoiceDate && r.edd && r.orderIntakeExcl > 0) {
-        const promised = new Date(r.edd.getTime() + 10 * 86400000);
+      }
+      if (isOpenJob(r) && backlogValue(r) > 0) {
+        const expected = forecastDate(r);
+        if (!expected) continue;
         let d = new Date(
-          Date.UTC(promised.getUTCFullYear(), promised.getUTCMonth(), 1)
+          Date.UTC(expected.getUTCFullYear(), expected.getUTCMonth(), 1)
         );
-        // Carry overdue unbilled forward into the current month.
         if (d.getTime() < nowMonth.getTime()) d = nowMonth;
         const k = monthKey(d);
-        // Forecast the remaining backlog, not the full intake — avoids overstating
-        // rows that are partially billed.
-        const remaining = Math.max(0, r.orderIntakeExcl - r.billedExcl);
-        if (months[k]) months[k].forecast += remaining;
+        if (months[k]) months[k].forecast += backlogValue(r);
       }
     }
 
