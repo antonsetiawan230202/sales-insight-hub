@@ -38,7 +38,12 @@ export function monthlyIntakeBilling(rows: EiRow[]): MonthBucket[] {
   return Array.from(map.values()).sort((a, b) => a.key.localeCompare(b.key));
 }
 
+export function isOpenJob(r: EiRow): boolean {
+  return /^open\b/i.test(r.jobStatus.trim());
+}
+
 export function backlogValue(r: EiRow): number {
+  if (!isOpenJob(r)) return 0;
   return Math.max(0, (r.orderIntakeExcl || 0) - (r.billedExcl || 0));
 }
 
