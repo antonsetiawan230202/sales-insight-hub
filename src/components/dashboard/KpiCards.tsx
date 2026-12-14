@@ -1,10 +1,8 @@
 import { fmtIdrCompact, fmtInt, fmtPct } from "@/lib/format";
 import type { QuotationRow } from "@/lib/parse-quotations";
-import type { EiRow } from "@/lib/parse-ei-report";
-import { TrendingUp, Trophy, Timer, Circle as XCircle, Coins, ChartLine as LineChart } from "lucide-react";
+import { TrendingUp, Trophy, Timer, Circle as XCircle, Coins } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { idrOnly } from "@/lib/financial-utils";
 
 function Kpi({
   label,
@@ -51,10 +49,8 @@ function Kpi({
 
 export function KpiCards({
   quotations,
-  ei,
 }: {
   quotations: QuotationRow[];
-  ei: EiRow[];
 }) {
   // Only IDR quotations (rows with idr > 0)
   const idrQuotes = quotations.filter((q) => q.idr > 0 || q.actualIdr > 0);
@@ -67,14 +63,8 @@ export function KpiCards({
   const winRate = total > 0 ? won.length / total : 0;
   const weightedPipeline = active.reduce((a, r) => a + r.idr * r.probability, 0);
 
-  // EI: IDR only
-  const idrEi = idrOnly(ei);
-  const ytdBilled = idrEi
-    .filter((r) => r.invoiceDate)
-    .reduce((a, r) => a + r.billedExcl, 0);
-
   return (
-    <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-7">
+    <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
       <Kpi
         label="Total quotes"
         value={fmtInt(total)}
@@ -113,13 +103,6 @@ export function KpiCards({
         value={fmtIdrCompact(weightedPipeline)}
         sub="Active × Probability"
         icon={Coins}
-      />
-      <Kpi
-        label="YTD billed (IDR)"
-        value={fmtIdrCompact(ytdBilled)}
-        sub="From EI report, excl. tax"
-        icon={LineChart}
-        tone="success"
       />
     </div>
   );

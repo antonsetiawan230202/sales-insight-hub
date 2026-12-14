@@ -137,7 +137,7 @@ export function DashboardPage() {
           </div>
         )}
 
-        {hasData && <KpiCards quotations={filteredQuotes} ei={linkedEi} />}
+        {hasData && <KpiCards quotations={filteredQuotes} />}
 
         {quotations.length > 0 && (
           <Tabs defaultValue="overview">

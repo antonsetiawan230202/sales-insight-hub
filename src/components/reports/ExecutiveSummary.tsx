@@ -48,6 +48,7 @@ export function ExecutiveSummary({ quotations, ei }: { quotations: QuotationRow[
     const monthEnd = new Date(
       Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 0, 23, 59, 59, 999)
     );
+    const ytdBilled = sumBy(idrEi, (r) => (r.invoiceDate ? r.billedExcl : 0));
     const forecastThisMonth = forecastValueThrough(idrEi, monthEnd);
     const forecast90d = forecastValueThrough(idrEi, new Date(now.getTime() + 90 * 86400000));
 
@@ -71,6 +72,7 @@ export function ExecutiveSummary({ quotations, ei }: { quotations: QuotationRow[
       lostIdr,
       pipeline,
       coverage,
+      ytdBilled,
       forecastThisMonth,
       forecast90d,
       largestOpp,
@@ -94,6 +96,7 @@ export function ExecutiveSummary({ quotations, ei }: { quotations: QuotationRow[
           <Metric label="Lost value" value={fmtIdrCompact(stats.lostIdr)} sub={`${stats.lost.length} deals`} />
           <Metric label="Total quoted (IDR)" value={fmtIdrCompact(stats.totalIdr)} />
           <Metric label="Pipeline coverage" value={salesTarget > 0 ? fmtPct(stats.coverage, 0) : "—"} sub={salesTarget > 0 ? `Active ÷ target` : "Set a target →"} />
+          <Metric label="YTD billed (IDR)" value={fmtIdrCompact(stats.ytdBilled)} sub="From EI report, excl. tax" />
           <Metric label="Forecast this month" value={fmtIdrCompact(stats.forecastThisMonth)} sub="EDD + 10 days; overdue carried forward" />
           <Metric label="Forecast 90d" value={fmtIdrCompact(stats.forecast90d)} sub="Open, unbilled revenue through 90 days" />
         </div>
