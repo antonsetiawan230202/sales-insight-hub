@@ -2,9 +2,9 @@
 
 ## Product intent & audience
 
-- Financial reporting app built on spreadsheet data (sheet `Order booking > Billing 2026`), for internal finance/management users.
-- Reports include Backlog & Forecast and previously A/R Aging.
-- Structure: a main/front landing page plus Management Reports with tabs, including an Executive tab (Executive Summary).
+- Financial reporting app built on spreadsheet data (workbooks: EI report and quotation status table; sheet `Order booking > Billing 2026`), for internal finance/management users.
+- Reports include Backlog & Forecast; previously A/R Aging (removed).
+- Structure: main/front landing page (headline KPI cards) plus Management Reports with tabs, including an Executive tab (Executive Summary).
 
 ## Brand personality & voice
 
@@ -12,23 +12,23 @@
 
 ## Visual design & UX direction
 
-- Dashboard-style report sections with tab/section-based navigation; main page hosts headline KPI cards, deeper detail lives in Management Reports tabs.
-- Main page KPI row is now limited to quotation and pipeline metrics.
-- Tabs are content-driven: sections (and their descriptive copy) are removed cleanly when their data is dropped, avoiding empty placeholders.
+- Dashboard-style report sections with tab/section-based navigation; deeper detail lives in Management Reports tabs.
+- Main page KPI row is limited to quotation and pipeline metrics.
+- Tabs are content-driven: sections (and descriptive copy) are removed cleanly when their data is dropped, avoiding empty placeholders.
 
 ## Decisions, constraints & rationale
 
 - Backlog & Forecast logic: only rows with Job Status `Open` (column Q) count, using remaining unbilled value (intake minus billing). Status-blind row logic caused incorrect figures previously.
-- Forecast timing rules (user-specified): month forecast covers undelivered goods, estimated on an MTD basis and rolled over into following months; forecast revenue timing is estimated as EDD + 10 days. Encoded in the shared forecast formula.
-- Forecast cards removed from the front/main page and relocated to Management Reports → Executive tab.
-- YTD Billed also moved from main page KPI cards to Management Reports → Executive tab (Executive Summary), alongside Forecast This Month and Forecast 90D. Value uses IDR billed amount from the EI report, excluding tax.
+- Forecast timing rules (user-specified): month forecast covers undelivered goods, estimated on an MTD basis and rolled into following months; forecast revenue timing estimated as EDD + 10 days. Encoded in the shared forecast formula.
+- Forecast cards and YTD Billed (IDR billed amount from the EI report, excluding tax) relocated from main page KPI cards to Management Reports → Executive tab, alongside Forecast This Month and Forecast 90D.
 - A/R Aging tab removed entirely from Financial Reports, including related descriptive text.
-- Validation: project lacks a dedicated type-check script; standard build + type validation used to verify changes.
+- **Offline desktop build (Electron/Vite, Windows x64):** Excel workbooks are staged inside the app under `data\raw`; built artifact is a zip in `electron-release` (SalesDashboard-win32-x64, ~121 MB) containing `SalesDashboard.exe` + workbooks. App is unsigned, so users see a Windows SmartScreen warning (More info → Run anyway). A recurring "placeholder rule" in the project snapshot can shrink the download file to a tiny pointer stub — it must be removed before building and the final file size verified.
+- Validation: no dedicated type-check script; standard build + type validation used to verify changes.
 
 ## Open questions & assumptions
 
 - Assumed column Q values are `Open` / `Closed (Billed)`; other status values may exist and need confirmation.
 - Unconfirmed whether reports beyond Backlog & Forecast should respect column Q status.
-- Open jobs without an EDD are currently excluded from forecast; confirm whether an estimate fallback is desired.
-- Exact EDD + 10-day and rollover behavior should be re-verified against the sheet when data is refreshed.
+- Open jobs without an EDD are excluded from forecast; confirm whether an estimate fallback is desired.
+- Re-verify EDD + 10-day and rollover behavior when sheet data refreshes.
 - Confirm whether YTD Billed (EI report, ex-tax) is the correct source/metric for Executive Summary.
