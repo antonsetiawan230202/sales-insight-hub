@@ -22,9 +22,11 @@
 - Forecast timing rules (user-specified): month forecast covers undelivered goods, estimated on an MTD basis and rolled into following months; forecast revenue timing estimated as EDD + 10 days. Encoded in the shared forecast formula.
 - Forecast cards and YTD Billed (IDR billed amount from the EI report, excluding tax) relocated from main page KPI cards to Management Reports → Executive tab, alongside Forecast This Month and Forecast 90D.
 - A/R Aging tab removed entirely from Financial Reports, including related descriptive text.
-- **Offline desktop build (Electron/Vite, Windows x64):** Excel workbooks are staged inside the app under `data\raw`; final artifact is `electron-release/SalesDashboard-win32-x64.zip` (~121 MB, containing `SalesDashboard.exe` + workbooks). App is unsigned → SmartScreen warning (More info → Run anyway). A recurring "placeholder rule" in the project snapshot shrinks the zip to a tiny pointer stub; it must be removed before building and final file size verified — this has recurred multiple times, so always check the on-disk size before trusting the artifact.
-- **Distribution via the running app:** Bolt's file explorer offers no download option for large files, and the project has no published/deployed URL. Solution adopted: stage a copy of the zip in the app's `public` folder and serve a `/download` page with a "Download for Windows (64-bit)" button, reachable at `localhost:<port>/download` in the preview. Regenerating the archive is acceptable if the placeholder stub was restored, as long as app code is untouched.
-- Validation: no dedicated type-check script; standard build + type validation used to verify changes.
+- **Offline desktop build (Electron 37 / Vite, Windows x64):** Electron main loads the built frontend via `file://` — no Bolt dev-server, localhost, Node.js, or npm dependency for end users. Workbooks staged under `data\raw` next to the exe (bundled fallback); UI state persisted to local JSON. Business logic untouched by packaging. App is unsigned → SmartScreen warning (More info → Run anyway).
+- **Recurring LFS placeholder-stub issue (root cause confirmed):** project's `.gitattributes` declares `electron-release/*.zip filter=lfs`; every project snapshot replaces the zip(s) with ~134-byte Git LFS pointer stubs. The real bytes cannot be recovered from the sandbox — a rebuild is required each time it happens. Mitigation: rewrite the rule with explicit exclusions and re-verify on-disk byte size/checksum of both copies after every snapshot. This has recurred 4+ times; always verify size before trusting any artifact or reporting success.
+- **Latest validated release:** `electron-release/SalesDashboard-win32-x64.zip`, 126,947,820 bytes (~121.1 MB), SHA-256 `70ce158684c95da8322a6438b2fcb28338c25bd5425a168213a201b002d6bc1a`; contains `SalesDashboard.exe` (real Electron binary, 79 entries incl. runtime + workbooks). Byte-identical verified copy at `public/downloads/`.
+- **Distribution via the running app:** no download option for large files in Bolt's file explorer and no published/deployed URL. Serve the zip from `public/downloads/` via a `/downloads/page` route in the preview (e.g. `localhost:8080/downloads/page`) with a "Download for Windows (64-bit)" button. Nothing is published externally; only the local preview serves it.
+- Validation: no dedicated type-check script; standard build + type validation used to verify changes. ZIP integrity validated by full archive test on all entries.
 
 ## Open questions & assumptions
 
@@ -33,4 +35,5 @@
 - Open jobs without an EDD are excluded from forecast; confirm whether an estimate fallback is desired.
 - Re-verify EDD + 10-day and rollover behavior when sheet data refreshes.
 - Confirm whether YTD Billed (EI report, ex-tax) is the correct source/metric for Executive Summary.
-- Confirm whether the `/download` page should persist in the app or be removed after the zip is retrieved.
+- Confirm whether the `/downloads/page` route should persist in the app or be removed after the zip is retrieved.
+- Windows runtime execution remains NOT TESTED (Linux sandbox, no Windows/VM); treat as an open limitation until user confirms on a real machine.
