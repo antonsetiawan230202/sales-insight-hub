@@ -1,1 +1,4 @@
-electron-release/*.zip filter=lfs diff=lfs merge=lfs -text
+# Large binaries must be stored as regular files, not LFS pointers.
+# LFS stubbing turned release zips into 134-byte pointer files.
+electron-release/*.zip -text
+public/downloads/*.zip -text
